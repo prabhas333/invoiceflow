@@ -1,0 +1,11 @@
+import { z } from 'zod';
+export const id = z.string().uuid();
+export const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v,'Invalid date');
+export const money = z.coerce.number().finite().min(0).max(1000000000);
+export const customerInput = z.object({ customerName:z.string().trim().min(1).max(160),email:z.union([z.string().email(),z.literal('')]).optional().nullable(),phone:z.string().max(40).optional().nullable(),billingAddress:z.string().max(1000).optional().nullable()}).strict();
+export const itemInput = z.object({description:z.string().trim().min(1).max(500),quantity:z.coerce.number().finite().positive().max(1000000),unitPrice:money}).strict();
+export const status = z.enum(['PENDING','PAID','OVERDUE','CANCELLED']);
+export const invoiceBase = z.object({customerId:id.optional(),customerName:z.string().trim().min(1).max(160).optional(),createCustomer:z.boolean().optional(),invoiceDate:date, dueDate:date, items:z.array(itemInput).min(1).max(100),tax:money.default(0),discount:money.default(0),notes:z.string().max(3000).optional().nullable(),paymentStatus:status.default('PENDING')}).strict();
+export const invoiceInput = invoiceBase.refine(v => !!(v.customerId || v.customerName), 'Customer ID or name required').refine(v=>v.dueDate>=v.invoiceDate,'Due date cannot precede invoice date');
+export const invoicePatch = invoiceBase.partial();
+export const userSettings = z.object({businessName:z.string().max(160).nullable().optional(),businessEmail:z.union([z.string().email(),z.literal('')]).nullable().optional(),businessAddress:z.string().max(1000).nullable().optional(),businessPhone:z.string().max(40).nullable().optional(),invoicePrefix:z.string().regex(/^[A-Za-z0-9-]{2,12}$/).optional()}).strict();
